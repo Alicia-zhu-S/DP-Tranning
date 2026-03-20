@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DP新员工培训</title>
+    <!-- 引入 SheetJS 用于解析 Excel/CSV 文件（模拟后台验证） -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        /* 原有样式保持不变 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #0a0f1c;
+            padding: 30px 24px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #e0e6f0;
+        }
+        .app {
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            background: #1a1f2e;
+            border-radius: 20px;
+            padding: 16px 28px;
+            border: 1px solid #2d3445;
+        }
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .brand-text {
+            font-weight: 700;
+            color: #1e4b8c;
+            font-size: 2rem;
+            border-left: 2px solid #3a4055;
+            padding-left: 16px;
+        }
+        .brand-tagline {
+            color: #8e9db3;
+            font-size: 0.9rem;
+            margin-left: 8px;
+            font-weight: bold;
+        }
+        .stats-link {
+            background: #2d3445;
+            color: #b0c8ff;
+            text-decoration: none;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #404863;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 24px;
+        }
+        .module-full {
+            grid-column: span 2;
+        }
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            .module-full {
+                grid-column: span 1;
+            }
+        }
+        .card {
+            background: #1a1f2e;
+            border-radius: 24px;
+            padding: 24px;
+            border: 1px solid #2d3445;
+            box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .card-header .step {
+            background: #2d5a9a;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        .card-header h2 {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #e0eaff;
+        }
+        .card-header .badge {
+            background: #2d5a9a20;
+            color: #8eb6ff;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            border: 1px solid #2d5a9a40;
+            margin-left: auto;
+        }
+        hr {
+            border: none;
+            border-top: 1px solid #2d3445;
+            margin: 16px 0;
+        }
+        .select-custom {
+            background: #262d40;
+            border: 1px solid #3e455b;
+            color: #e0eaff;
+            padding: 10px 18px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            outline: none;
+            width: 100%;
+            max-width: 300px;
+            margin-bottom: 20px;
+        }
+        .select-custom option {
+            background: #1a1f2e;
+            color: #e0eaff;
+        }
+        .materials {
+            background: #131826;
+            border-radius: 18px;
+            padding: 18px;
+            border-left: 4px solid #2d5a9a;
+        }
+        .materials h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #b0c8ff;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .materials ul {
+            list-style: none;
+        }
+        .materials li {
+            margin-bottom: 12px;
+        }
+        .materials a {
+            color: #a0b8e0;
+            text-decoration: none;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .materials a:hover {
+            color: white;
+        }
+        .folder-toggle {
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+            color: #a0b8e0;
+        }
+        .folder-toggle:hover {
+            color: white;
+        }
+        .folder-icon {
+            font-size: 1.1rem;
+            transition: transform 0.2s;
+        }
+        .folder-toggle.open .folder-icon {
+            transform: rotate(90deg);
+        }
+        .folder-list {
+            margin-left: 28px;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            list-style: none;
+        }
+        .folder-list li {
+            margin-bottom: 10px;
+        }
+        .file-list {
+            background: #131826;
+            border-radius: 16px;
+            padding: 8px;
+            margin: 16px 0;
+        }
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-bottom: 1px solid #262d40;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .file-icon {
+            width: 36px;
+            height: 36px;
+            background: #262d40;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6f9aff;
+            font-size: 1.1rem;
+        }
+        .file-info {
+            flex: 1;
+        }
+        .file-name {
+            font-weight: 500;
+            color: #e0eaff;
+        }
+        .file-desc {
+            font-size: 0.8rem;
+            color: #8a99b3;
+        }
+        .download-btn {
+            background: #262d40;
+            border: 1px solid #3e455b;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            color: #b0c8ff;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .download-btn:hover {
+            background: #2d5a9a;
+            border-color: #4a8cff;
+            color: white;
+        }
+        .upload-group {
+            margin-bottom: 24px;
+        }
+        .upload-title {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #c0d0f0;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .upload-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn-external {
+            background: #262d40;
+            border: 1px solid #3e455b;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-size: 0.95rem;
+            color: #e0eaff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            flex: 1;
+            justify-content: center;
+        }
+        .btn-external:hover {
+            background: #2d5a9a;
+            border-color: #4a8cff;
+        }
+        .btn-external.tencent {
+            background: #1a3344;
+            border-color: #2d7a9a;
+        }
+        .btn-external.tencent:hover {
+            background: #1d4b6e;
+        }
+        .btn-external.airtable {
+            background: #2a1f3a;
+            border-color: #7a4a9a;
+        }
+        .btn-external.airtable:hover {
+            background: #3a2a5a;
+        }
+        .btn-icon {
+            font-size: 1.2rem;
+        }
+        /* 审核结果提示框 */
+        .audit-message {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+        .audit-message.pass {
+            background: #1a4a3a;
+            color: #7aef9a;
+            border-left: 4px solid #7aef9a;
+            display: block;
+        }
+        .audit-message.reject {
+            background: #4a2a2a;
+            color: #ff9a9a;
+            border-left: 4px solid #ff9a9a;
+            display: block;
+        }
+        .audit-message.pending {
+            background: #2d3445;
+            color: #b0c8ff;
+            border-left: 4px solid #b0c8ff;
+            display: block;
+        }
+        /* 待审核记录列表 */
+        .pending-list {
+            margin-top: 20px;
+            background: #131826;
+            border-radius: 16px;
+            padding: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .pending-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid #262d40;
+            font-size: 0.85rem;
+        }
+        .pending-item:last-child {
+            border-bottom: none;
+        }
+        .pending-info {
+            flex: 1;
+        }
+        .pending-platform {
+            color: #8eb6ff;
+            font-size: 0.75rem;
+        }
+        .pending-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .pending-actions button {
+            background: #262d40;
+            border: 1px solid #3e455b;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            color: #b0c8ff;
+        }
+        .pending-actions button:hover {
+            background: #2d5a9a;
+        }
+        .stats-grid {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+        .stat-card {
+            background: #131826;
+            border-radius: 20px;
+            padding: 20px;
+            flex: 1;
+            min-width: 150px;
+            border-left: 4px solid #2d5a9a;
+        }
+        .stat-label {
+            color: #8e9db3;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #b0e0ff;
+        }
+        .stat-unit {
+            font-size: 0.9rem;
+            color: #6f8ab3;
+            margin-left: 4px;
+        }
+        .footnote {
+            margin-top: 30px;
+            text-align: center;
+            color: #5f6f8c;
+            font-size: 0.8rem;
+        }
+        iframe {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border-radius: 16px;
+            border: none;
+            margin-bottom: 20px;
+        }
+        .hidden-file-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- 页眉 -->
+        <div class="header">
+            <div class="logo-area">
+                <img src="派鼎logo.png" alt="派鼎" style="height: 30px; width: auto; border-radius: 2px;">
+                <div>
+                    <span class="brand-text">PDR Consulting</span>
+                    <span class="brand-tagline">Online Market Research Services</span>
+                </div>
+            </div>
+            <a href="#" class="stats-link" onclick="alert('团队统计页面开发中')">
+                <span>📊</span> 团队统计
+            </a>
+        </div>
+
+        <!-- 四模块布局 -->
+        <div class="dashboard">
+            <!-- 模块1：理论学习 -->
+            <div class="card module-full">
+                <div class="card-header">
+                    <span class="step">1</span>
+                    <h2>理论学习</h2>
+                    <span class="badge">5课时</span>
+                </div>
+                <select id="lessonSelect" class="select-custom">
+                    <option value="videos/SPSS数据处理-如何整理问卷数据并导入SPSS？.mp4">第一课·SPSS数据处理-如何整理问卷数据并导入SPSS？</option>
+                    <option value="videos/SPSS数据处理-数据选择方差分析还是T检验？.mp4">第二课·数据选择方差分析还是T检验？</option>
+                    <option value="videos/SPSS数据处理-如何进行T检验分析（单样本、独立样本、配对样本）.mp4">第三课·SPSS数据处理-如何进行T检验分析（单样本、独立样本、配对样本）</option>
+                    <option value="videos/SPSS数据分析系列视频-方差分析（单因素、双因素、重复测量）.mp4">第四课·SPSS数据分析系列视频-方差分析（单因素、双因素、重复测量）</option>
+                </select>
+                <iframe id="videoIframe" src="" allowfullscreen></iframe>
+                <div class="materials">
+                    <h3><span>📎</span> 配套材料</h3>
+                    <ul>
+                        <li>
+                            <div class="folder-toggle" id="folderToggle">
+                                <span class="folder-icon">📁</span>
+                                <span style="font-weight:500;">课件讲义</span>
+                            </div>
+                            <ul class="folder-list" id="folderList" style="display: none;">
+                                <li><a href="materials/课件讲义/PD_ERP_System_V2_20230119.pptx" download><span>📄</span> PD_ERP_System_V2_20230119.pptx</a></li>
+                                <li><a href="materials/课件讲义/SPSS数据处理常见误区与遗漏点.docx" download><span>📄</span> SPSS数据处理常见误区与遗漏点.docx</a></li>
+                                <li><a href="materials/课件讲义/数据处理基础理论.docx" download><span>📊</span> 数据处理基础理论.docx</a></li>
+                                <li><a href="materials/课件讲义/课件讲义.xlsx" download><span>📊</span> 课件讲义.xlsx</a></li>
+                            </ul>
+                        </li>
+                        <li><a href="materials/数据处理速查表.xlsx" download><span>📊</span> 数据处理速查表.xlsx</a></li>
+                        <li><a href="materials/示例数据集.csv" download><span>📥</span> 示例数据集.csv</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 模块2：项目数据下载 -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="step">2</span>
+                    <h2>项目数据下载</h2>
+                </div>
+                <select id="projectSelect" class="select-custom">
+                    <option value="A">项目A：Fiftyfive5_ISUZU Tracker</option>
+                    <option value="B">项目B：CBA_Merchant_Rewards2_Final_</option>
+                    <option value="C">项目C：用户画像</option>
+                </select>
+                <div class="file-list" id="fileList"></div>
+                <hr>
+                <div style="color:#7e8da8; font-size:0.85rem;">选择项目后文件列表自动更新</div>
+            </div>
+
+            <!-- 模块3：数据验证 -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="step">3</span>
+                    <h2>数据验证</h2>
+                </div>
+                <div class="upload-group">
+                    <div class="upload-title"><span class="btn-icon">📈</span> CSV / Excel 文件</div>
+                    <div class="upload-buttons">
+                        <a href="javascript:void(0);" id="tencentUploadBtn" class="btn-external tencent">
+                            <span class="btn-icon">📤</span> 上传到腾讯文档
+                        </a>
+                    </div>
+                    <div style="color:#6f8ab3; font-size:0.8rem;">支持 .csv, .xlsx, .xls</div>
+                </div>
+                <div class="upload-group">
+                    <div class="upload-title"><span class="btn-icon">📊</span> SPSS 文件 (.sav)</div>
+                    <div class="upload-buttons">
+                        <a href="javascript:void(0);" id="airtableUploadBtn" class="btn-external airtable">
+                            <span class="btn-icon">🔗</span> 上传到 Airtable (DP Project & Data Hub)
+                        </a>
+                    </div>
+                </div>
+                <!-- 审核结果展示区域 -->
+                <div id="auditResult" class="audit-message"></div>
+                
+                <!-- 待审核记录列表（模拟后台人工审核） -->
+                <div style="margin-top: 20px;">
+                    <div class="upload-title"><span class="btn-icon">⏳</span> 待审核记录（人工审核）</div>
+                    <div id="pendingList" class="pending-list">
+                        <div style="color:#6f8ab3; text-align:center; padding:20px;">暂无待审核文件</div>
+                    </div>
+                    <div style="color:#7e8da8; font-size:0.75rem; margin-top:8px;">管理员可点击“通过”或“退回”进行人工审核，审核后将更新统计并告知结果</div>
+                </div>
+                <hr>
+                <div style="color:#7e8da8; font-size:0.85rem; margin-top: 8px;">提交后仅显示提交成功，等待后台人工审核</div>
+            </div>
+
+            <!-- 模块4：正确率记录统计 -->
+            <div class="card module-full">
+                <div class="card-header">
+                    <span class="step">4</span>
+                    <h2>正确率记录统计</h2>
+                    <span class="badge">实时统计</span>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">总提交次数</div>
+                        <div class="stat-number" id="totalSubmissions">24<span class="stat-unit">次</span></div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">平均正确率</div>
+                        <div class="stat-number" id="avgScore">87.5<span class="stat-unit">%</span></div>
+                    </div>
+                </div>
+                <div style="margin-top:16px; text-align:center; color:#7e8da8; font-size:0.8rem;">
+                    每次人工审核后自动更新正确率
+                </div>
+            </div>
+        </div>
+
+        <div class="footnote">
+            DP新员工培训工具 · © 2025 Parallel Data
+        </div>
+    </div>
+
+    <!-- 隐藏的文件输入框 -->
+    <input type="file" id="tencentFileInput" class="hidden-file-input" accept=".csv,.xlsx,.xls">
+    <input type="file" id="airtableFileInput" class="hidden-file-input" accept=".sav">
+
+    <script>
+        // ========== 视频播放逻辑 ==========
+        const lessonSelect = document.getElementById('lessonSelect');
+        const videoIframe = document.getElementById('videoIframe');
+        function setVideoSource() {
+            videoIframe.src = lessonSelect.value || '';
+        }
+        lessonSelect.addEventListener('change', setVideoSource);
+        setVideoSource();
+        videoIframe.addEventListener('error', () => console.warn('视频加载失败'));
+
+        // ========== 文件夹展开/折叠 ==========
+        const folderToggle = document.getElementById('folderToggle');
+        const folderList = document.getElementById('folderList');
+        if (folderToggle && folderList) {
+            folderToggle.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = folderList.style.display === 'none' || folderList.style.display === '';
+                folderList.style.display = isHidden ? 'block' : 'none';
+                folderToggle.classList.toggle('open', isHidden);
+            });
+        }
+
+        // ========== 项目数据下载 ==========
+        const projectSelect = document.getElementById('projectSelect');
+        const fileListDiv = document.getElementById('fileList');
+        const projectFiles = {
+            A: [
+                { icon: '📁', name: 'Fiftyfive5_ISUZU_Tracker.sav', desc: 'SPSS数据文件', path: 'data/projectA/Fiftyfive5_ISUZU_Tracker.sav' },
+                { icon: '📊', name: 'Fiftyfive5_ISUZU_Variables.xlsx', desc: '变量说明及问卷结构', path: 'data/projectA/Fiftyfive5_ISUZU_Variables.xlsx' },
+                { icon: '📝', name: 'Fiftyfive5_ISUZU_Questionnaire.docx', desc: '项目分析任务说明', path: 'data/projectA/Fiftyfive5_ISUZU_Questionnaire.docx' }
+            ],
+            B: [
+                { icon: '📁', name: 'CBA_Merchant_Rewards2_Final.sav', desc: 'SPSS数据文件', path: 'data/projectB/CBA_Merchant_Rewards2_Final.sav' },
+                { icon: '📊', name: 'CBA_Merchant_Rewards2_Final_Variables.xlsx', desc: '变量说明及数据字典', path: 'data/projectB/CBA_Merchant_Rewards2_Final_Variables.xlsx' },
+                { icon: '📝', name: 'CBA_Merchant_Rewards2_Final_Instructions.docx', desc: '项目分析任务说明', path: 'data/projectB/CBA_Merchant_Rewards2_Final_Questionnaire.docx' }
+            ],
+            C: [
+                { icon: '📁', name: 'user_profile.sav', desc: '用户画像SPSS数据', path: 'data/projectC/user_profile.sav' },
+                { icon: '📊', name: 'profile_variables.xlsx', desc: '画像变量说明', path: 'data/projectC/profile_variables.xlsx' },
+                { icon: '📝', name: 'profile_instructions.docx', desc: '用户画像任务说明', path: 'data/projectC/profile_instructions.docx' }
+            ]
+        };
+        function renderFileList(projectKey) {
+            const files = projectFiles[projectKey];
+            if (!files) return;
+            fileListDiv.innerHTML = files.map(f => `
+                <div class="file-item">
+                    <div class="file-icon">${f.icon}</div>
+                    <div class="file-info">
+                        <div class="file-name">${f.name}</div>
+                        <div class="file-desc">${f.desc}</div>
+                    </div>
+                    <a href="${f.path}" class="download-btn" download>下载</a>
+                </div>
+            `).join('');
+        }
+        renderFileList('A');
+        projectSelect.addEventListener('change', () => renderFileList(projectSelect.value));
+
+        // ========== 正确率统计模块 ==========
+        let totalSubmissions = 24;   // 初始示例总数
+        let passCount = 21;          // 初始示例通过数（平均87.5%）
+        const totalSpan = document.getElementById('totalSubmissions');
+        const avgSpan = document.getElementById('avgScore');
+        
+        function updateStats() {
+            totalSpan.innerHTML = totalSubmissions + '<span class="stat-unit">次</span>';
+            const avg = totalSubmissions === 0 ? 0 : (passCount / totalSubmissions) * 100;
+            avgSpan.innerHTML = Math.round(avg) + '<span class="stat-unit">%</span>';
+        }
+        
+        updateStats();
+
+        // ========== 数据验证模块：仅提交成功，等待人工审核 ==========
+        const tencentBtn = document.getElementById('tencentUploadBtn');
+        const airtableBtn = document.getElementById('airtableUploadBtn');
+        const tencentFileInput = document.getElementById('tencentFileInput');
+        const airtableFileInput = document.getElementById('airtableFileInput');
+        const auditResultDiv = document.getElementById('auditResult');
+        const pendingListDiv = document.getElementById('pendingList');
+        
+        // 存储待审核记录
+        let pendingItems = [];
+        
+        // 渲染待审核列表
+        function renderPendingList() {
+            if (pendingItems.length === 0) {
+                pendingListDiv.innerHTML = '<div style="color:#6f8ab3; text-align:center; padding:20px;">暂无待审核文件</div>';
+                return;
+            }
+            pendingListDiv.innerHTML = pendingItems.map((item, index) => `
+                <div class="pending-item" data-id="${item.id}">
+                    <div class="pending-info">
+                        <div><strong>${item.fileName}</strong></div>
+                        <div class="pending-platform">${item.platform} · 提交时间: ${item.time}</div>
+                    </div>
+                    <div class="pending-actions">
+                        <button class="audit-pass" data-id="${item.id}">通过</button>
+                        <button class="audit-reject" data-id="${item.id}">退回</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            // 绑定审核按钮事件
+            document.querySelectorAll('.audit-pass').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(btn.dataset.id);
+                    const item = pendingItems.find(i => i.id === id);
+                    if (item) {
+                        performAudit(item, true);
+                    }
+                });
+            });
+            document.querySelectorAll('.audit-reject').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseInt(btn.dataset.id);
+                    const item = pendingItems.find(i => i.id === id);
+                    if (item) {
+                        performAudit(item, false);
+                    }
+                });
+            });
+        }
+        
+        // 执行人工审核
+        function performAudit(item, isPass) {
+            // 从待审核列表中移除
+            const index = pendingItems.findIndex(i => i.id === item.id);
+            if (index !== -1) pendingItems.splice(index, 1);
+            renderPendingList();
+            
+            // 更新统计
+            totalSubmissions++;
+            if (isPass) passCount++;
+            updateStats();
+            
+            // 显示审核结果
+            const resultMsg = isPass 
+                ? `✅ 审核通过：${item.fileName} 经后台人工审核，数据完整，符合${item.platform}项目要求。` 
+                : `❌ 审核退回：${item.fileName} 经后台人工审核，数据存在异常（如缺失值、格式错误），请修正后重新提交。`;
+            auditResultDiv.innerHTML = resultMsg;
+            auditResultDiv.className = `audit-message ${isPass ? 'pass' : 'reject'}`;
+            auditResultDiv.style.display = 'block';
+            
+            // 3秒后自动隐藏结果提示（可选）
+            setTimeout(() => {
+                auditResultDiv.style.display = 'none';
+            }, 5000);
+        }
+        
+        // 添加待审核记录
+        function addPendingRecord(file, platform) {
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            const newId = Date.now() + Math.random();
+            pendingItems.unshift({
+                id: newId,
+                fileName: file.name,
+                platform: platform,
+                time: timeStr,
+                file: file
+            });
+            renderPendingList();
+            
+            // 显示提交成功消息
+            auditResultDiv.innerHTML = `📤 提交成功：${file.name} 已上传至${platform}，等待后台人工审核...`;
+            auditResultDiv.className = 'audit-message pending';
+            auditResultDiv.style.display = 'block';
+            
+            // 3秒后自动隐藏提交成功提示
+            setTimeout(() => {
+                if (auditResultDiv.innerHTML.includes('等待后台人工审核')) {
+                    auditResultDiv.style.display = 'none';
+                }
+            }, 3000);
+        }
+        
+        // 腾讯文档上传
+        tencentBtn.addEventListener('click', () => tencentFileInput.click());
+        tencentFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length === 0) return;
+            const file = e.target.files[0];
+            addPendingRecord(file, '腾讯文档');
+            tencentFileInput.value = '';
+        });
+        
+        // Airtable 上传
+        airtableBtn.addEventListener('click', () => airtableFileInput.click());
+        airtableFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length === 0) return;
+            const file = e.target.files[0];
+            addPendingRecord(file, 'Airtable DP Project & Data Hub');
+            airtableFileInput.value = '';
+        });
+    </script>
+</body>
+</html>
