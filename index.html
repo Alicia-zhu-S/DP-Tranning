@@ -463,7 +463,10 @@
                     <option value="videos/SPSS数据处理-如何进行T检验分析（单样本、独立样本、配对样本）.mp4">第三课·SPSS数据处理-如何进行T检验分析（单样本、独立样本、配对样本）</option>
                     <option value="videos/SPSS数据分析系列视频-方差分析（单因素、双因素、重复测量）.mp4">第四课·SPSS数据分析系列视频-方差分析（单因素、双因素、重复测量）</option>
                 </select>
-                <iframe id="videoIframe" src="" allowfullscreen></iframe>
+                <video id="videoPlayer" controls style="width:100%; border-radius:16px;">
+    <source id="videoSource" src="" type="video/mp4">
+    您的浏览器不支持 video 标签。
+</video>
                 <div class="materials">
                     <h3><span>📎</span> 配套材料</h3>
                     <ul>
@@ -573,27 +576,30 @@
 
     <script>
         // ========== 视频播放逻辑 ==========
-        const lessonSelect = document.getElementById('lessonSelect');
-        const videoIframe = document.getElementById('videoIframe');
-        function setVideoSource() {
-            videoIframe.src = lessonSelect.value || '';
-        }
-        lessonSelect.addEventListener('change', setVideoSource);
-        setVideoSource();
-        videoIframe.addEventListener('error', () => console.warn('视频加载失败'));
+       // ========== 视频播放逻辑 ==========
+const lessonSelect = document.getElementById('lessonSelect');
+const videoPlayer = document.getElementById('videoPlayer');
+const videoSource = document.getElementById('videoSource');
 
-        // ========== 文件夹展开/折叠 ==========
-        const folderToggle = document.getElementById('folderToggle');
-        const folderList = document.getElementById('folderList');
-        if (folderToggle && folderList) {
-            folderToggle.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const isHidden = folderList.style.display === 'none' || folderList.style.display === '';
-                folderList.style.display = isHidden ? 'block' : 'none';
-                folderToggle.classList.toggle('open', isHidden);
-            });
-        }
+function setVideoSource() {
+    const selectedPath = lessonSelect.value;
+    if (selectedPath) {
+        videoSource.src = selectedPath;
+        videoPlayer.load();          // 重新加载视频
+        // 尝试自动播放（浏览器可能阻止）
+        videoPlayer.play().catch(e => console.log('自动播放被阻止', e));
+    } else {
+        videoSource.src = '';
+        console.warn('未找到视频路径');
+    }
+}
 
+lessonSelect.addEventListener('change', setVideoSource);
+setVideoSource();
+
+videoPlayer.addEventListener('error', function() {
+    console.warn('视频加载失败，请确认视频链接正确。当前尝试加载：', videoSource.src);
+});
         // ========== 项目数据下载 ==========
         const projectSelect = document.getElementById('projectSelect');
         const fileListDiv = document.getElementById('fileList');
